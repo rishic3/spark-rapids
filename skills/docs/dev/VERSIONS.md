@@ -19,17 +19,16 @@ Update these properties together:
 - `<cudf.git.branch>`
 - `<rapids.cmake.branch>`
 
-The template defaults to `26.06.0` with `rapids-4-spark_${scala.binary.version}`. When selecting `27.02.0-SNAPSHOT` built from the renamed sources, also set `rapids4spark.artifactId` to `cudf-spark_${scala.binary.version}` in the generated POM. Changing only `rapids4spark.version` does not change the Maven artifact ID.
+The template defaults to `26.10.2` with `cudf-spark_${scala.binary.version}`. Changing only `rapids4spark.version` does not change the Maven artifact ID.
 
 For example, to test a locally installed Scala 2.12 snapshot:
 
 ```bash
 mvn test -Dsuites=com.udf.UnitTest \
-  -Drapids4spark.version=27.02.0-SNAPSHOT \
-  -Drapids4spark.artifactId=cudf-spark_2.12
+  -Drapids4spark.version=27.02.0-SNAPSHOT
 ```
 
-For Scala 2.13, set the matching Scala binary/full versions and use `cudf-spark_2.13`. Native CUDA builds require the same artifact-ID override with `-Pcuda-native-udf` and matching CUDA, cuDF, and rapids-cmake versions. Keep the legacy artifact ID for older releases.
+For Scala 2.13, set the matching Scala binary/full versions and use `cudf-spark_2.13`. Native CUDA builds require the same artifact-ID override with `-Pcuda-native-udf` and matching CUDA, cuDF, and rapids-cmake versions.
 
 ### Native CUDA build image
 
@@ -57,6 +56,8 @@ Update these default values:
 - `RAPIDS4SPARK_VERSION`
 - `CUDA_VERSION` if the RAPIDS artifact classifier changes
 - `CUDF_BRANCH`
+
+Also keep the extraction logic in sync with the native library layout in the `-<cuda.version>` JAR (`amd64/Linux/`): `libcudf.so` is currently stored as `libcudf.so.chunks/` plus `libcudf.so.chunks.properties`, and nvcomp is linked statically. `skills/tests/test_jvm_templates.py` fakes this layout and pins the template default version.
 
 ### Native CUDA CMake template
 

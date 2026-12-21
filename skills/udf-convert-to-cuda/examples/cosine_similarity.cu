@@ -12,11 +12,11 @@
 #include <cudf/utilities/bit.hpp>
 #include <cudf/utilities/type_checks.hpp>
 
-#include <rmm/cuda_stream_view.hpp>
 #include <rmm/device_uvector.hpp>
 #include <rmm/exec_policy.hpp>
 
 #include <cuda/std/cmath>
+#include <cuda/stream>
 
 #include <thrust/iterator/counting_iterator.h>
 #include <thrust/logical.h>
@@ -29,9 +29,16 @@ struct cosine_similarity_functor {
   float const* const v2;
   int32_t const* const v1_offsets;
   int32_t const* const v2_offsets;
+  cudf::bitmask_type const* const v1_null_mask;
+  cudf::bitmask_type const* const v2_null_mask;
 
   __device__ float operator()(cudf::size_type row_idx)
   {
+    // Null rows may have mismatched lengths; skip them before reading row data.
+    if ((v1_null_mask != nullptr && !cudf::bit_is_set(v1_null_mask, row_idx)) ||
+        (v2_null_mask != nullptr && !cudf::bit_is_set(v2_null_mask, row_idx))) {
+      return 0;
+    }
     auto const v1_start_idx = v1_offsets[row_idx];
     auto const v1_num_elems = v1_offsets[row_idx + 1] - v1_start_idx;
     auto const v2_start_idx = v2_offsets[row_idx];
@@ -55,7 +62,7 @@ struct cosine_similarity_functor {
 
 std::unique_ptr<cudf::column> cosine_similarity(cudf::lists_column_view const& lv1,
                                                 cudf::lists_column_view const& lv2,
-                                                rmm::cuda_stream_view stream,
+                                                cuda::stream_ref stream,
                                                 rmm::device_async_resource_ref mr)
 {
   if (!cudf::have_same_types(lv1.child(), lv2.child()) ||
@@ -106,8 +113,10 @@ std::unique_ptr<cudf::column> cosine_similarity(cudf::lists_column_view const& l
                     float_results.data(),
                     cosine_similarity_functor({lv1.child().data<float>(),
                                                lv2.child().data<float>(),
-                                               lv1.offsets().data<int32_t>(),
-                                               lv2.offsets().data<int32_t>()}));
+                                               lv1_offsets_ptr,
+                                               lv2_offsets_ptr,
+                                               lv1_null_mask,
+                                               lv2_null_mask}));
 
   auto [null_mask, null_count] =
     cudf::bitmask_and(cudf::table_view({lv1.parent(), lv2.parent()}), stream, mr);

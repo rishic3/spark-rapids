@@ -24,16 +24,15 @@ SPDX-License-Identifier: Apache-2.0
         <scala.version>2.12.21</scala.version>
         <!-- Spark/RAPIDS versions -->
         <spark.version>3.5.8</spark.version>
-        <rapids4spark.version>26.06.0</rapids4spark.version>
-        <!-- TODO: Use cudf-spark_${scala.binary.version} as the artifactId for 26.12.0 and later. -->
-        <rapids4spark.artifactId>rapids-4-spark_${scala.binary.version}</rapids4spark.artifactId>
+        <rapids4spark.version>26.10.2</rapids4spark.version>
+        <rapids4spark.artifactId>cudf-spark_${scala.binary.version}</rapids4spark.artifactId>
         <jacoco.version>0.8.14</jacoco.version>
         <scoverage.plugin.version>2.1.0</scoverage.plugin.version>
         <scoverage.scalac.plugin.version>2.0.11</scoverage.scalac.plugin.version>
         <scalatest.jvm.args>${test.jvm.args}</scalatest.jvm.args>
         <cuda.version>cuda12</cuda.version>
-        <cudf.git.branch>v26.06.00</cudf.git.branch>
-        <rapids.cmake.branch>v26.06.00</rapids.cmake.branch>
+        <cudf.git.branch>v26.10.00</cudf.git.branch>
+        <rapids.cmake.branch>v26.10.00</rapids.cmake.branch>
         <!-- Memory leak debugging -->
         <!-- SLF4J logs are off by default, enable cuDF logs if memory leak debugging is enabled -->
         <debug.memory.leaks>false</debug.memory.leaks>

@@ -24,7 +24,7 @@ model: inherit
 ## Prerequisites
 
 - Project directory from Step 1 (`udf-gen-test`) with a passing unit test
-- Native build tools: CMake 3.30.4+, a CUDA-compatible C++ compiler, `git`, and `unzip`
+- Native build tools: CMake 4.0+, a CUDA-compatible C++ compiler, `git`, and `unzip`
 - Docker is optional, but can be used for a stable native build environment
 
 Derive `<CamelName>` and `<snake_name>` from the UDF class name.

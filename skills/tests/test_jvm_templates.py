@@ -345,16 +345,16 @@ class TestArtifactSelection:
     @pytest.mark.parametrize(
         "artifact_id,version",
         [
-            ("rapids-4-spark_2.12", "26.06.0"),
-            ("cudf-spark_2.12", "27.02.0-SNAPSHOT"),
+            ("cudf-spark_2.12", "26.10.2"),
+            ("cudf-spark_2.13", "27.02.0-SNAPSHOT"),
         ],
     )
     def test_maven_propagates_artifact_id(self, tmp_path, artifact_id, version):
         shutil.copyfile(TEMPLATES_DIR / "pom.xml", tmp_path / "pom.xml")
         effective_pom = tmp_path / "effective-pom.xml"
         extra_args = ["-Pcuda-native-udf", f"-Doutput={effective_pom}"]
-        # The legacy case intentionally exercises the template defaults.
-        if artifact_id.startswith("cudf-spark_"):
+        # The release case intentionally exercises the template defaults.
+        if version.endswith("-SNAPSHOT"):
             extra_args.extend(
                 [
                     f"-Drapids4spark.artifactId={artifact_id}",
@@ -393,15 +393,26 @@ class TestArtifactSelection:
         assert extraction_env is not None
         assert extraction_env.get("value") == artifact_id
 
-    @pytest.mark.parametrize("artifact_id", ["rapids-4-spark_2.12", "cudf-spark_2.12"])
+    @pytest.mark.parametrize("artifact_id", ["cudf-spark_2.12", "cudf-spark_2.13"])
     def test_extracts_selected_artifact(self, tmp_path, artifact_id):
         version = "27.02.0-SNAPSHOT"
         jar_dir = tmp_path / "rapids-jar"
         jar_dir.mkdir()
-        for name in ["rapids-4-spark_2.12", "cudf-spark_2.12"]:
+        for name in ["cudf-spark_2.12", "cudf-spark_2.13"]:
+            # Mirror the JAR layout: libcudf.so split into fixed-size chunks plus a manifest.
+            library = name.encode() * 3
+            chunk_size = len(name)
             with ZipFile(jar_dir / f"{name}-{version}-cuda12.jar", "w") as jar:
-                jar.writestr("amd64/Linux/libcudf.so", name)
-                jar.writestr("amd64/Linux/libnvcomp.so", name)
+                jar.writestr(
+                    "amd64/Linux/libcudf.so.chunks.properties",
+                    f"format.version=1\nlibrary.size={len(library)}\n"
+                    f"chunk.size={chunk_size}\nchunk.count=3\n",
+                )
+                for i in range(3):
+                    jar.writestr(
+                        f"amd64/Linux/libcudf.so.chunks/{i:05d}",
+                        library[i * chunk_size : (i + 1) * chunk_size],
+                    )
         # Supply headers locally so this check needs neither a GPU nor a cuDF clone.
         (tmp_path / "cudf-repo/.git").mkdir(parents=True)
         (tmp_path / "cudf-repo/cpp/include").mkdir(parents=True)
@@ -420,8 +431,7 @@ class TestArtifactSelection:
             timeout=30,
         )
         assert result.returncode == 0, result.stdout + result.stderr
-        for library in ["libcudf.so", "libnvcomp.so"]:
-            assert (tmp_path / "native-deps" / library).read_text() == artifact_id
+        assert (tmp_path / "native-deps" / "libcudf.so").read_text() == artifact_id * 3
 
 
 class TestCompilation:

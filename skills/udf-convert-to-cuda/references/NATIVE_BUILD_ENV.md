@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 ## Dependency Model
 
-The native build uses the cuDF Spark JAR already resolved by Maven. The `cuda-native-udf` profile copies the configured classified and unclassified JARs into `target/rapids-jar`. The `native/scripts/extract-cudf-libs.sh` script then extracts `libcudf.so*` and `libnvcomp.so*`, clones matching cuDF headers, builds `librapidsudfjni.so`, and packages it in the UDF JAR for `NativeDepsLoader`.
+The native build uses the cuDF Spark JAR already resolved by Maven. The `cuda-native-udf` profile copies the configured classified and unclassified JARs into `target/rapids-jar`. The `native/scripts/extract-cudf-libs.sh` script then reassembles `libcudf.so` from its chunks in the JAR, clones matching cuDF headers, builds `librapidsudfjni.so`, and packages it in the UDF JAR for `NativeDepsLoader`.
 
 No separate manual JAR download is required. Maven should resolve the cuDF Spark dependency declared in `pom.xml`; the native profile reuses the same coordinates and copies the resolved JAR into `target/rapids-jar`.
 
@@ -16,7 +16,7 @@ The profile first tries the CUDA-classified artifact (e.g. `-cuda12`) and then t
 ## Required Tools
 
 - CUDA toolkit matching cudf-spark build and a compatible NVIDIA driver
-- CMake 3.30.4+
+- CMake 4.0+
 - C++ compiler compatible with the selected CUDA toolkit
 - JDK 17
 - Maven
@@ -65,8 +65,6 @@ Keep these values aligned:
 - `cudf.git.branch`
 - `rapids.cmake.branch`
 - JDK version
-
-The `26.06.0` default uses `rapids-4-spark_<scala>`; use `cudf-spark_<scala>` only for versions published under the new coordinates.
 
 The generated template maps RAPIDS `<major>.<minor>.<patch>` to the `v<major>.<minor>.00` cuDF and rapids-cmake tags. If building a snapshot, a custom cuDF Spark JAR, or a patch release with known native ABI changes, verify the matching cuDF/RMM/CCCL versions with the user.
 
